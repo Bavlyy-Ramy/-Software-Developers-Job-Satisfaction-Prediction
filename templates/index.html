@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPredict — Developer Job Satisfaction Predictor</title>
+  <meta name="description" content="Predict developer job satisfaction using 10 ML models trained on the Stack Overflow 2025 Developer Survey." />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- SVG defs for gauge gradient -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#7c3aed"/>
+      <stop offset="50%"  stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="container">
+
+  <!-- ====== HERO ====== -->
+  <header class="hero animate-in">
+    <div class="hero__badge"><span class="dot"></span> Machine Learning Powered</div>
+    <h1>DevPredict</h1>
+    <p>Predict your <strong>job satisfaction</strong> using <strong>10 ML models</strong> trained on 44,000+ Stack Overflow developer survey responses.</p>
+  </header>
+
+  <!-- ====== STAT RIBBON ====== -->
+  <div class="stats-ribbon animate-in">
+    <div class="stat-chip">
+      <span>📊</span>
+      <span>Trained on <span class="val">44,191</span> responses</span>
+    </div>
+    <div class="stat-chip">
+      <span>🧠</span>
+      <span>Models: <span class="val">10</span></span>
+    </div>
+    <div class="stat-chip">
+      <span>🎯</span>
+      <span>Features: <span class="val">100</span> selected</span>
+    </div>
+    <div class="stat-chip">
+      <span>⚡</span>
+      <span>Predictions in <span class="val">&lt;100ms</span></span>
+    </div>
+  </div>
+
+  <!-- ====== MAIN GRID ====== -->
+  <div class="main-grid">
+
+    <!-- LEFT — Form -->
+    <div class="card animate-in" id="formCard">
+      <div class="card__title">
+        <div class="icon purple">📝</div>
+        Your Developer Profile
+      </div>
+
+      <form id="predictForm" class="form-grid">
+        <!-- Age -->
+        <div class="form-group">
+          <label for="Age">Age Range</label>
+          <select id="Age" name="Age" required>
+            <option value="" disabled selected>Select age range</option>
+            {% for opt in feature_options['Age'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Education -->
+        <div class="form-group">
+          <label for="EdLevel">Education Level</label>
+          <select id="EdLevel" name="EdLevel" required>
+            <option value="" disabled selected>Select education</option>
+            {% for opt in feature_options['EdLevel'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Work Experience -->
+        <div class="form-group">
+          <label for="WorkExp">Work Experience (years)</label>
+          <input type="number" id="WorkExp" name="WorkExp" min="0" max="60" placeholder="e.g. 5" required />
+          <span class="hint">Total professional work experience</span>
+        </div>
+
+        <!-- Years Coding -->
+        <div class="form-group">
+          <label for="YearsCode">Years Coding</label>
+          <input type="number" id="YearsCode" name="YearsCode" min="0" max="60" placeholder="e.g. 8" required />
+          <span class="hint">Including hobby &amp; education</span>
+        </div>
+
+        <!-- Dev Type -->
+        <div class="form-group">
+          <label for="DevType">Developer Type</label>
+          <select id="DevType" name="DevType" required>
+            <option value="" disabled selected>Select role</option>
+            {% for opt in feature_options['DevType'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Remote Work -->
+        <div class="form-group">
+          <label for="RemoteWork">Work Arrangement</label>
+          <select id="RemoteWork" name="RemoteWork" required>
+            <option value="" disabled selected>Select arrangement</option>
+            {% for opt in feature_options['RemoteWork'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Org Size -->
+        <div class="form-group">
+          <label for="OrgSize">Organization Size</label>
+          <select id="OrgSize" name="OrgSize" required>
+            <option value="" disabled selected>Select size</option>
+            {% for opt in feature_options['OrgSize'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Industry -->
+        <div class="form-group">
+          <label for="Industry">Industry</label>
+          <select id="Industry" name="Industry" required>
+            <option value="" disabled selected>Select industry</option>
+            {% for opt in feature_options['Industry'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- IC or PM -->
+        <div class="form-group">
+          <label for="ICorPM">Role Type</label>
+          <select id="ICorPM" name="ICorPM" required>
+            <option value="" disabled selected>Select role type</option>
+            {% for opt in feature_options['ICorPM'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- AI Threat -->
+        <div class="form-group">
+          <label for="AIThreat">AI Threatens Your Job?</label>
+          <select id="AIThreat" name="AIThreat" required>
+            <option value="" disabled selected>Select answer</option>
+            {% for opt in feature_options['AIThreat'] %}
+            <option value="{{ opt }}">{{ opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+
+      <!-- Model selector -->
+      <div class="model-selector">
+        <label for="modelSelect">🧠 Choose Model</label>
+        <select id="modelSelect">
+          {% for m in model_names %}
+          <option value="{{ m }}" {% if m == 'Random Forest' %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn--primary" id="btnPredict" onclick="submitPredict()">
+          <span class="spinner" id="spinPredict"></span>
+          🚀 Predict
+        </button>
+        <button type="button" class="btn btn--ghost" id="btnReset" onclick="resetForm()">
+          ↩ Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT — Results -->
+    <div>
+      <!-- Prediction result -->
+      <div class="card results-panel" id="resultsPanel">
+        <div class="card__title">
+          <div class="icon green">📈</div>
+          Prediction Results
+        </div>
+
+        <!-- Active model badge -->
+        <div style="margin-bottom:16px;">
+          <span class="model-badge active-model" id="activeModelBadge"></span>
+        </div>
+
+        <!-- Big number -->
+        <div class="result-hero-single">
+          <div class="result-box satisfaction">
+            <div class="result-box__label">Job Satisfaction</div>
+            <div class="result-box__value" id="valJobSat">—</div>
+            <div class="result-box__sub" id="valJobSatSub">out of 10</div>
+          </div>
+        </div>
+
+        <!-- Gauge -->
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 180 180" width="180" height="180">
+              <circle class="bg" cx="90" cy="90" r="78" />
+              <circle class="fg" id="gaugeCircle" cx="90" cy="90" r="78"
+                      stroke-dasharray="490" stroke-dashoffset="490" />
+            </svg>
+            <div class="center-text">
+              <span class="big" id="gaugeVal">—</span>
+              <span class="small">satisfaction</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model comparison -->
+      <div class="card results-panel" id="metricsPanel" style="margin-top:28px;">
+        <div class="card__title">
+          <div class="icon rose">📊</div>
+          Model Comparison
+        </div>
+        <div id="metricsContent"></div>
+      </div>
+
+      <!-- Feature importance -->
+      <div class="card results-panel" id="importancePanel" style="margin-top:28px;">
+        <div class="card__title">
+          <div class="icon blue">🔬</div>
+          Feature Importance
+        </div>
+        <div class="importance-list" id="importanceList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-gap"></div>
+
+  <!-- ====== Footer ====== -->
+  <footer class="footer">
+    Built with <span>♥</span> using scikit-learn &amp; Flask &mdash; Trained on the <span>Stack Overflow 2025 Developer Survey</span>
+  </footer>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const TOP_FEATURES = {{ top_features | tojson }};
+
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function resetForm() {
+  document.getElementById('predictForm').reset();
+  document.getElementById('resultsPanel').classList.remove('active');
+  document.getElementById('metricsPanel').classList.remove('active');
+  document.getElementById('importancePanel').classList.remove('active');
+}
+
+async function submitPredict() {
+  const btn  = document.getElementById('btnPredict');
+  const spin = document.getElementById('spinPredict');
+
+  const data = {};
+  let valid = true;
+  TOP_FEATURES.forEach(feat => {
+    const el = document.getElementById(feat);
+    if (!el) return;
+    const v = el.value;
+    if (!v) { valid = false; }
+    if (el.type === 'number') {
+      data[feat] = parseFloat(v);
+    } else {
+      data[feat] = v;
+    }
+  });
+
+  if (!valid) {
+    showToast('Please fill in all fields.', 'error');
+    return;
+  }
+
+  data._model = document.getElementById('modelSelect').value;
+
+  btn.disabled = true;
+  spin.style.display = 'inline-block';
+
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+
+    renderResults(json.prediction, json.metrics);
+    showToast('Prediction complete!', 'success');
+  } catch (e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    spin.style.display = 'none';
+  }
+}
+
+/* ---------- Render results ---------- */
+function renderResults(pred, metrics) {
+  const panel = document.getElementById('resultsPanel');
+  const metPanel = document.getElementById('metricsPanel');
+  const impPanel = document.getElementById('importancePanel');
+  panel.classList.add('active');
+  metPanel.classList.add('active');
+  impPanel.classList.add('active');
+
+  const jobSat = pred.JobSat ?? 0;
+  const isCls = pred.is_classification;
+
+  // Active model badge
+  const badge = document.getElementById('activeModelBadge');
+  badge.textContent = '🧠 ' + pred.model;
+  badge.className = 'model-badge active-model ' + (isCls ? 'cls' : 'reg');
+
+  // Subtitle
+  const sub = document.getElementById('valJobSatSub');
+  if (isCls) {
+    sub.textContent = 'predicted class';
+    animateValue('valJobSat', jobSat, 0, '');
+  } else {
+    sub.textContent = 'out of 10';
+    animateValue('valJobSat', jobSat, 1, '/10');
+  }
+
+  // Gauge
+  const maxSat = 10;
+  const pct = Math.min(Math.max(jobSat / maxSat, 0), 1);
+  const circumference = 2 * Math.PI * 78;
+  const offset = circumference * (1 - pct);
+  const circle = document.getElementById('gaugeCircle');
+  circle.style.strokeDasharray = circumference;
+  setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+  document.getElementById('gaugeVal').textContent = isCls ? Math.round(jobSat) : jobSat.toFixed(1);
+
+  // Metrics comparison
+  if (metrics) {
+    renderMetrics(metrics);
+    const imp = metrics._importances || {};
+    renderImportance(imp);
+  }
+
+  if (window.innerWidth < 900) {
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderMetrics(metrics) {
+  const container = document.getElementById('metricsContent');
+
+  // Regression models table
+  let regHTML = '<h3 class="metrics-section-title">Regression Models</h3>';
+  regHTML += '<div class="model-table"><table><thead><tr><th>Model</th><th>MSE</th><th>RMSE</th><th>R²</th></tr></thead><tbody>';
+
+  const regModels = ['Linear Regression', 'Random Forest', 'Gradient Boosting', 'Hist Gradient Boosting', 'Voting Regressor'];
+  regModels.forEach(name => {
+    const m = metrics[name];
+    if (!m) return;
+    regHTML += `<tr><td>${name}</td><td>${(m.MSE ?? 0).toFixed(4)}</td><td>${(m.RMSE ?? 0).toFixed(4)}</td><td>${(m.R2 ?? 0).toFixed(4)}</td></tr>`;
+  });
+  regHTML += '</tbody></table></div>';
+
+  // PCA regression table
+  regHTML += '<h3 class="metrics-section-title" style="margin-top:20px;">PCA Regression Models</h3>';
+  regHTML += '<div class="model-table"><table><thead><tr><th>Model</th><th>MSE</th><th>RMSE</th><th>R²</th></tr></thead><tbody>';
+
+  const pcaModels = ['PCA + Linear Regression', 'PCA + Random Forest', 'PCA + Gradient Boosting'];
+  pcaModels.forEach(name => {
+    const m = metrics[name];
+    if (!m) return;
+    regHTML += `<tr><td>${name}</td><td>${(m.MSE ?? 0).toFixed(4)}</td><td>${(m.RMSE ?? 0).toFixed(4)}</td><td>${(m.R2 ?? 0).toFixed(4)}</td></tr>`;
+  });
+  regHTML += '</tbody></table></div>';
+
+  // Classification models
+  regHTML += '<h3 class="metrics-section-title" style="margin-top:20px;">Classification Models</h3>';
+  regHTML += '<div class="model-table"><table><thead><tr><th>Model</th><th>Accuracy</th></tr></thead><tbody>';
+  ['SVC', 'SVC + PCA'].forEach(name => {
+    const m = metrics[name];
+    if (!m) return;
+    regHTML += `<tr><td>${name}</td><td>${((m.Accuracy ?? 0) * 100).toFixed(2)}%</td></tr>`;
+  });
+  regHTML += '</tbody></table></div>';
+
+  container.innerHTML = regHTML;
+}
+
+function renderImportance(imp) {
+  const list = document.getElementById('importanceList');
+  const entries = Object.entries(imp);
+  if (!entries.length) { list.innerHTML = '<p style="color:var(--text-muted)">No data</p>'; return; }
+
+  const maxVal = entries[0][1];
+  list.innerHTML = entries.map(([name, val]) => {
+    const pct = ((val / maxVal) * 100).toFixed(1);
+    return `
+      <div class="importance-row">
+        <span class="feat-name" title="${name}">${friendlyName(name)}</span>
+        <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <span class="pct">${(val * 100).toFixed(1)}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+const FRIENDLY = {
+  WorkExp: 'Work Exp',
+  YearsCode: 'Years Code',
+  EdLevel: 'Education',
+  DevType: 'Dev Type',
+  OrgSize: 'Org Size',
+  RemoteWork: 'Remote Work',
+  ICorPM: 'IC / Manager',
+  AIThreat: 'AI Threat',
+  MainBranch: 'Main Branch',
+  ToolCountWork: 'Tools (Work)',
+  ConvertedCompYearly: 'Salary',
+  JobSat: 'Job Satisfaction',
+};
+function friendlyName(key) { return FRIENDLY[key] || key.replace(/_/g, ' '); }
+
+/* ---------- Animated counter ---------- */
+function animateValue(elId, target, decimals, suffix = '', isCurrency = false) {
+  const el = document.getElementById(elId);
+  const duration = 1200;
+  const start = performance.now();
+
+  function step(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = target * eased;
+    if (isCurrency) {
+      el.textContent = '$' + Math.round(current).toLocaleString();
+    } else {
+      el.textContent = current.toFixed(decimals) + suffix;
+    }
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+</script>
+
+</body>
+</html>
